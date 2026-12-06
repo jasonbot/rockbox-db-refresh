@@ -139,6 +139,7 @@ rbdb sync-stock-db [options] [root]
 | `-shuffle`           | off        | add a shuffled "New Shuffle" playlist to the stock DB      |
 | `-shuffle-limit N`   | 9999       | max tracks in the "New Shuffle" playlist                   |
 | `-shuffle-recency F` | 2.0        | recency bias for the shuffle (0 = uniform)                 |
+| `-all-codecs`        | off        | keep tracks the stock firmware can't play (FLAC, Ogg, …)   |
 | `-no-tui`            | off        | plain output                                               |
 | `-v`                 | off        | verbose output                                             |
 
@@ -157,6 +158,10 @@ Efraimidis–Spirakis weighted draw biased by add date (the same scheme as
 `db --shuffle`, sharing `.rockbox/added.tsv`), so each sync keeps a fresh,
 album-intact sample of the library and growth breaks nothing. The dropped
 count is reported after the run; use `-no-stock-rotate` to fail instead.
+
+Tracks the stock firmware can't play (anything but `.mp3`, `.m4a`, `.m4b`,
+`.aac`, `.wav`, `.aif`/`.aiff`, `.aa`) are skipped, since they would stall at
+0:00 and still use up the byte budget; `-all-codecs` keeps them.
 
 The Classic checksum needs the FireWire GUID, read automatically from SysInfo
 (`FirewireGuid` key), or overridable with `-firewire-guid`. The 5G format needs

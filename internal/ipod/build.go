@@ -1045,6 +1045,22 @@ func fileTypeString(t *meta.Track) string {
 	}
 }
 
+// stockPlayable lists the extensions the stock Apple firmware can play.
+var stockPlayable = map[string]bool{".mp3": true, ".m4a": true, ".m4b": true,
+	".aac": true, ".wav": true, ".aif": true, ".aiff": true, ".aa": true}
+
+// FilterStockPlayable returns the tracks the stock firmware can play and
+// how many were left out.
+func FilterStockPlayable(tracks []*meta.Track) ([]*meta.Track, int) {
+	var kept []*meta.Track
+	for _, t := range tracks {
+		if stockPlayable[strings.ToLower(pathExt(t.DevPath))] {
+			kept = append(kept, t)
+		}
+	}
+	return kept, len(tracks) - len(kept)
+}
+
 func pathExt(p string) string {
 	if i := strings.LastIndexByte(p, '.'); i >= 0 {
 		return p[i:]

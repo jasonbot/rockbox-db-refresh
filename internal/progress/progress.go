@@ -71,11 +71,13 @@ type Banner struct {
 // ShuffleN is the number of tracks in the "New Shuffle" stock-firmware
 // playlist (0 when -shuffle is off). ArtImages is the number of unique
 // images written to the ArtworkDB (0 when -artwork is off); ArtErr reports
-// a non-fatal artwork failure.
+// a non-fatal artwork failure. Skipped is the number of tracks left out
+// because the stock firmware can't play their format.
 type StockDB struct {
 	N         int
 	Albums    int
 	Dropped   int
+	Skipped   int
 	Classic   bool
 	Written   bool // true if the iTunesDB file was written (false for -dry-run)
 	ShuffleN  int
