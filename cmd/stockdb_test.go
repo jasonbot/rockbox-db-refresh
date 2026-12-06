@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -177,5 +178,33 @@ func TestSyncStockDBDryRun(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "iPod_Control", "iTunes", "iTunesDB")); err == nil {
 		t.Fatal("dry-run wrote the iTunesDB; expected no file")
+	}
+}
+
+// TestSyncStockDBSkipsUnsupportedCodecs: FLAC/Ogg tracks are left out of
+// the iTunesDB unless -all-codecs is set.
+func TestSyncStockDBSkipsUnsupportedCodecs(t *testing.T) {
+	tracks := []*meta.Track{
+		{DevPath: "/Music/A1.mp3", Meta: meta.Meta{Title: "One", Artist: "A", Album: "Alb"}, TrackNum: 1},
+		{DevPath: "/Music/A2.m4a", Meta: meta.Meta{Title: "Two", Artist: "A", Album: "Alb"}, TrackNum: 2},
+		{DevPath: "/Music/B1.flac", Meta: meta.Meta{Title: "Three", Artist: "B", Album: "Alb2"}, TrackNum: 1},
+		{DevPath: "/Music/B2.ogg", Meta: meta.Meta{Title: "Four", Artist: "B", Album: "Alb2"}, TrackNum: 2},
+	}
+	for _, tc := range []struct {
+		args []string
+		want int
+	}{
+		{nil, 2},
+		{[]string{"-all-codecs"}, 4},
+	} {
+		root := t.TempDir()
+		buildFixture(t, root, tracks)
+		if err := runStock(t, append([]string{"-root", root, "-no-tui"}, tc.args...)...); err != nil {
+			t.Fatalf("sync-stock-db %v failed: %v", tc.args, err)
+		}
+		data, _ := stockDBFile(t, root)
+		if got := bytes.Count(data, []byte("mhit")); got != tc.want {
+			t.Errorf("sync-stock-db %v: %d tracks, want %d", tc.args, got, tc.want)
+		}
 	}
 }

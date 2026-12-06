@@ -39,6 +39,7 @@ type stockOptions struct {
 	shuffle        bool
 	shuffleLimit   int
 	shuffleRecency float64
+	allCodecs      bool
 }
 
 var stockCommand = &cli.Command{
@@ -96,6 +97,10 @@ var stockCommand = &cli.Command{
 			Name:  "shuffle-recency",
 			Usage: "recency bias strength for -shuffle: newer files tend to sit nearer the front; 0 = uniform shuffle",
 			Value: 2.0,
+		},
+		&cli.BoolFlag{
+			Name:  "all-codecs",
+			Usage: "include tracks the stock firmware cannot play (FLAC, Ogg, ...)",
 		},
 		&cli.BoolFlag{
 			Name:    "no-tui",
@@ -215,6 +220,7 @@ var stockCommand = &cli.Command{
 			shuffle:        c.Bool("shuffle"),
 			shuffleLimit:   c.Int("shuffle-limit"),
 			shuffleRecency: c.Float64("shuffle-recency"),
+			allCodecs:      c.Bool("all-codecs"),
 		}
 
 		if useTUI {
@@ -238,8 +244,11 @@ var stockCommand = &cli.Command{
 					return
 				}
 				rotated := ""
+				if msg.Skipped > 0 {
+					rotated = fmt.Sprintf(", %d tracks in formats the stock firmware can't play skipped", msg.Skipped)
+				}
 				if msg.Dropped > 0 {
-					rotated = fmt.Sprintf(", %d tracks rotated out to fit the %d-byte budget", msg.Dropped, opts.maxBytes)
+					rotated += fmt.Sprintf(", %d tracks rotated out to fit the %d-byte budget", msg.Dropped, opts.maxBytes)
 				}
 			art := ""
 			if msg.ArtImages > 0 || msg.ArtAlbums > 0 {
@@ -308,6 +317,17 @@ func stockJob(opts stockOptions) func(ctx context.Context, send func(any)) {
 			return
 		}
 		send(progress.Found{N: len(tracks)})
+
+		// Skip formats the stock firmware can't play (FLAC, Ogg, ...): they
+		// stall at 0:00 and still cost iTunesDB budget.
+		skipped := 0
+		if !opts.allCodecs {
+			tracks, skipped = ipod.FilterStockPlayable(tracks)
+			if len(tracks) == 0 {
+				send(progress.StockDB{Err: fmt.Errorf("no tracks in a format the stock firmware can play; use -all-codecs to write them anyway")})
+				return
+			}
+		}
 
 		if opts.classic && len(opts.firewire) == 0 {
 			send(progress.StockDB{Err: fmt.Errorf("6G/7G format needs the device FireWire GUID; set -firewire-guid or provide iPod_Control/Device/SysInfo")})
@@ -402,14 +422,14 @@ func stockJob(opts stockOptions) func(ctx context.Context, send func(any)) {
 			return
 		}
 		if opts.dryRun {
-			send(progress.StockDB{N: lay.Tracks, Albums: lay.Albums, Dropped: dropped, Classic: opts.classic, Written: false, ShuffleN: shuffleN})
+			send(progress.StockDB{N: lay.Tracks, Albums: lay.Albums, Dropped: dropped, Skipped: skipped, Classic: opts.classic, Written: false, ShuffleN: shuffleN})
 			return
 		}
 		if err := ipod.WriteDatabase(opts.root, data); err != nil {
 			send(progress.StockDB{Err: err})
 			return
 		}
-		send(progress.StockDB{N: lay.Tracks, Albums: lay.Albums, Dropped: dropped, Classic: opts.classic, Written: true, ShuffleN: shuffleN, ArtImages: artImages, ArtAlbums: artAlbums, ArtFailed: artFailed, ArtErr: artErr})
+		send(progress.StockDB{N: lay.Tracks, Albums: lay.Albums, Dropped: dropped, Skipped: skipped, Classic: opts.classic, Written: true, ShuffleN: shuffleN, ArtImages: artImages, ArtAlbums: artAlbums, ArtFailed: artFailed, ArtErr: artErr})
 	}
 }
 

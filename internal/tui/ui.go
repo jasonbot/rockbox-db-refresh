@@ -809,7 +809,7 @@ func (m stockTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else if msg.Written {
 			line := fmt.Sprintf(
 				"wrote stock %s: %d tracks, %d albums, %d skipped",
-				classicLabel(msg.Classic), msg.N, msg.Albums, m.base.skipped)
+				classicLabel(msg.Classic), msg.N, msg.Albums, m.base.skipped+msg.Skipped)
 			if msg.Dropped > 0 {
 				line += fmt.Sprintf(", %d tracks rotated out to fit budget", msg.Dropped)
 			}
@@ -825,7 +825,7 @@ func (m stockTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		} else {
 			line := fmt.Sprintf(
-				"dry run: %d tracks, %d albums (%d skipped", msg.N, msg.Albums, m.base.skipped)
+				"dry run: %d tracks, %d albums (%d skipped", msg.N, msg.Albums, m.base.skipped+msg.Skipped)
 			if msg.Dropped > 0 {
 				line += fmt.Sprintf(", %d would rotate out", msg.Dropped)
 			}
